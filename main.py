@@ -2,7 +2,7 @@ from datetime import datetime
 import zoneinfo
 from fastapi import FastAPI, HTTPException
 from db import supabase
-from extractor import extract_tasks_from_notes, generate_idempotency_key
+from extractor import extract_tasks_from_notes, generate_idempotency_key, GEMINI_MODEL
 from schemas import ParseNotesRequest, ParseNotesResponse, TaskProposalResponse
 
 app = FastAPI(title="Student Workflow Agent Backend")
@@ -17,7 +17,7 @@ def parse_notes(request: ParseNotesRequest):
     run_record = {
         "workflow_type": "notes_to_tasks",
         "status": "started",
-        "model_name": "gemini-2.5-flash",
+        "model_name": GEMINI_MODEL,
         "input_reference": request.notes[:100]
     }
     run_res = supabase.table("workflow_runs").insert(run_record).execute()

@@ -10,6 +10,7 @@ from schemas import ExtractionResult
 load_dotenv()
 
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 def extract_tasks_from_notes(notes: str, timezone_str: str) -> ExtractionResult:
     tz = zoneinfo.ZoneInfo(timezone_str)
@@ -30,7 +31,7 @@ def extract_tasks_from_notes(notes: str, timezone_str: str) -> ExtractionResult:
     """
 
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model= GEMINI_MODEL,
         contents=notes,
         config=types.GenerateContentConfig(
             system_instruction=system_instruction,
