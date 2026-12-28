@@ -1,7 +1,16 @@
+# File: task.py
+# Author: Jaycob Pakingan
+# Student ID: <your ID>
+# Description: Data shapes for Gemini output and the API
+
 from datetime import date
 from enum import Enum
 from typing import List, Optional
 from pydantic import BaseModel, Field
+
+# ============================================================
+# Gemini output
+# ============================================================
 
 class PriorityEnum(str, Enum):
     low = "low"
@@ -17,6 +26,10 @@ class ExtractedTask(BaseModel):
 
 class ExtractionResult(BaseModel):
     tasks: List[ExtractedTask] = Field(description="List of tasks parsed from the notes")
+
+# ============================================================
+# API requests and responses
+# ============================================================
 
 class ParseNotesRequest(BaseModel):
     notes: str

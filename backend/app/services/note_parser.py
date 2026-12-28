@@ -1,20 +1,16 @@
+# File: note_parser.py
+# Author: Jaycob Pakingan
+# Student ID: <your ID>
+# Description: Builds the extraction prompt and validates the result
+
 import hashlib
-import os
-from datetime import datetime
 import zoneinfo
-from dotenv import load_dotenv
-from google import genai
-from google.genai import types
-from schemas import ExtractionResult
-
-load_dotenv()
-
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+from datetime import datetime
+from app.integrations.gemini_client import generate_json
+from app.schemas.task import ExtractionResult
 
 def extract_tasks_from_notes(notes: str, timezone_str: str) -> ExtractionResult:
-    tz = zoneinfo.ZoneInfo(timezone_str)
-    current_time = datetime.now(tz)
+    current_time = datetime.now(zoneinfo.ZoneInfo(timezone_str))
     current_date_str = current_time.strftime("%A, %Y-%m-%d")
 
     system_instruction = f"""
@@ -30,18 +26,8 @@ def extract_tasks_from_notes(notes: str, timezone_str: str) -> ExtractionResult:
     4. Provide clear, direct titles. Do not duplicate metadata in the title.
     """
 
-    response = client.models.generate_content(
-        model= GEMINI_MODEL,
-        contents=notes,
-        config=types.GenerateContentConfig(
-            system_instruction=system_instruction,
-            response_mime_type="application/json",
-            response_schema=ExtractionResult,
-            temperature=0.1
-        )
-    )
-
-    return ExtractionResult.model_validate_json(response.text)
+    raw_json = generate_json(notes, system_instruction, ExtractionResult)
+    return ExtractionResult.model_validate_json(raw_json)
 
 def generate_idempotency_key(title: str, due_date: str | None, source_text: str) -> str:
     raw = f"{title.strip().lower()}:{due_date or 'none'}:{source_text.strip()}"
