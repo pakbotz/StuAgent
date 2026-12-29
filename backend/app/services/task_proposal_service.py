@@ -12,7 +12,8 @@ def create_proposals_from_notes(request: ParseNotesRequest) -> ParseNotesRespons
     # 1. Log the start of the run
     run_id = workflow_repository.create_run({
         "workflow_type": "notes_to_tasks",
-        "status": "started",
+        "status": "running",
+        "model_provider": "google",
         "model_name": GEMINI_MODEL,
         "input_reference": request.notes[:100]
     })
@@ -27,25 +28,29 @@ def create_proposals_from_notes(request: ParseNotesRequest) -> ParseNotesRespons
         response_tasks = []
         for task in result.tasks:
             due_date_str = task.due_date.isoformat() if task.due_date else None
-            saved_row = task_repository.upsert_proposal({
+            saved_row = task_repository.save_proposal({
+                "workflow_run_id": run_id,
                 "source_text": request.notes,
                 "title": task.title,
                 "description": task.description,
                 "due_date": due_date_str,
+                "due_date_source": task.due_date_source.value,
                 "timezone": request.timezone,
                 "priority": task.priority.value,
                 "needs_clarification": task.needs_clarification,
-                "status": "needs_clarification" if task.needs_clarification else "proposed",
+                "clarification_question": task.clarification_question,
+                "status": "needs_clarification" if task.needs_clarification else "pending_review",
                 "destination": "google_tasks",
                 "idempotency_key": generate_idempotency_key(task.title, due_date_str, request.notes)
             })
             response_tasks.append(TaskProposalResponse(proposal_id=saved_row["id"], **{
                 key: saved_row[key]
-                for key in ("title", "due_date", "priority", "needs_clarification", "status")
+                for key in ("title", "due_date", "due_date_source", "priority",
+                            "needs_clarification", "clarification_question", "status")
             }))
 
         # 4. Mark the run as succeeded
-        workflow_repository.finish_run(run_id, "succeeded")
+        workflow_repository.finish_run(run_id, "completed")
         return ParseNotesResponse(workflow_run_id=run_id, tasks=response_tasks)
 
     except Exception as e:

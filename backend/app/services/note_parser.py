@@ -24,6 +24,8 @@ def extract_tasks_from_notes(notes: str, timezone_str: str) -> ExtractionResult:
     2. Format all dates as YYYY-MM-DD.
     3. If a deadline or instruction is ambiguous or contradictory, set needs_clarification to True.
     4. Provide clear, direct titles. Do not duplicate metadata in the title.
+    5. Never invent details. If there is no date, leave due_date empty.
+    6. When needs_clarification is True, write one short clarification_question.
     """
 
     raw_json = generate_json(notes, system_instruction, ExtractionResult)
