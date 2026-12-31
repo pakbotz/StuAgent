@@ -24,10 +24,19 @@ def extract_tasks_from_notes(notes: str, timezone_str: str) -> ExtractionResult:
     2. Format all dates as YYYY-MM-DD.
     3. If a deadline or instruction is ambiguous or contradictory, set needs_clarification to True.
     4. Provide clear, direct titles. Do not duplicate metadata in the title.
+    5. Never invent details. If there is no date, leave due_date empty.
+    6. When needs_clarification is True, write one short clarification_question.
     """
 
     raw_json = generate_json(notes, system_instruction, ExtractionResult)
     return ExtractionResult.model_validate_json(raw_json)
+
+def generate_input_key(notes: str, timezone_str: str) -> str:
+    # Same notes on the same day give the same key. The date matters because "tomorrow" moves.
+    today = datetime.now(zoneinfo.ZoneInfo(timezone_str)).date().isoformat()
+    normalized = " ".join(notes.split()).lower()
+    raw = f"{today}:{timezone_str}:{normalized}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 def generate_idempotency_key(title: str, due_date: str | None, source_text: str) -> str:
     raw = f"{title.strip().lower()}:{due_date or 'none'}:{source_text.strip()}"
