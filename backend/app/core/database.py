@@ -1,6 +1,5 @@
 # File: database.py
 # Author: Jaycob Pakingan
-# Student ID: <your ID>
 # Description: Creates the single shared Supabase client
 
 from supabase import create_client, Client

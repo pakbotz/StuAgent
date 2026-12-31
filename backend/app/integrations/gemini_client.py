@@ -1,7 +1,6 @@
 # File: gemini_client.py
 # Author: Jaycob Pakingan
-# Student ID: <your ID>
-# Description: The only file that talks to the Gemini SDK
+# Description: The only file that talks to the Gemini SoftwareDevelopmentKIT
 
 from google import genai
 from google.genai import types
