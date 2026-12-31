@@ -6,8 +6,8 @@
 from app.core.config import GEMINI_MODEL
 from app.repositories import task_repository, workflow_repository
 from app.schemas.task import (ParseNotesRequest, ParseNotesResponse, TaskProposalResponse,
-                              UpdateProposalRequest)
-from app.services.note_parser import extract_tasks_from_notes, generate_idempotency_key, generate_input_key
+                              UpdateProposalRequest, ClarifyProposalRequest)
+from app.services.note_parser import clarify_task, extract_tasks_from_notes, generate_idempotency_key, generate_input_key
 
 def to_response(row: dict) -> TaskProposalResponse:
     return TaskProposalResponse(proposal_id=row["id"], **{
@@ -47,6 +47,61 @@ def update_proposal(proposal_id: str, request: UpdateProposalRequest) -> TaskPro
     if not row:
         raise ProposalNotEditable("The proposal changed while you were editing it")
     return to_response(row)
+
+def reject_proposal(proposal_id: str) -> TaskProposalResponse:
+    current = get_proposal(proposal_id)
+    if current.status not in EDITABLE_STATUSES:
+        raise ProposalNotEditable(f"A proposal with status '{current.status}' cannot be rejected")
+
+    row = task_repository.update_proposal(proposal_id, {"status": "rejected"}, EDITABLE_STATUSES)
+    if not row:
+        raise ProposalNotEditable("The proposal changed while you were rejecting it")
+    return to_response(row)
+
+def clarify_proposal(proposal_id: str, request: ClarifyProposalRequest) -> TaskProposalResponse:
+    proposal = task_repository.get_proposal(proposal_id)
+    if not proposal:
+        raise ProposalNotFound("Proposal not found")
+    if proposal["status"] != "needs_clarification":
+        raise ProposalNotEditable(f"A proposal with status '{proposal['status']}' has nothing to clarify")
+
+    run_id = workflow_repository.create_run({
+        "workflow_type": "clarify_task",
+        "status": "running",
+        "model_provider": "google",
+        "model_name": GEMINI_MODEL,
+        "input_reference": proposal_id
+    })
+    if not run_id:
+        raise RuntimeError("Failed to initialize workflow run in database")
+
+    try:
+        task = clarify_task(proposal, request.answer)
+
+        changes = task.model_dump(mode="json")
+        changes["status"] = "needs_clarification" if task.needs_clarification else "pending_review"
+        if not task.needs_clarification:
+            changes["clarification_question"] = None
+
+        row = task_repository.update_proposal(proposal_id, changes, ["needs_clarification"])
+        if not row:
+            raise ProposalNotEditable("The proposal changed while it was being clarified")
+
+        workflow_repository.finish_run(run_id, "completed")
+        return to_response(row)
+
+    except ProposalNotEditable as e:
+        workflow_repository.finish_run(run_id, "failed", {
+            "error_code": "PROPOSAL_CHANGED",
+            "error_summary": str(e)
+        })
+        raise
+    except Exception as e:
+        workflow_repository.finish_run(run_id, "failed", {
+            "error_code": "CLARIFICATION_FAILURE",
+            "error_summary": str(e)
+        })
+        raise RuntimeError(f"Clarification failed: {e}") from e
 
 def create_proposals_from_notes(request: ParseNotesRequest) -> ParseNotesResponse:
     # If these notes were already processed today, return the saved proposals without calling Gemini

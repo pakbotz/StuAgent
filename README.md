@@ -2,6 +2,8 @@
 
 Turns pasted notes into reviewable task proposals. Google Tasks creation (with explicit approval) comes later.
 
+Requires Python 3.10 or newer.
+
 ## Setup (Windows, Git Bash)
 
     cd backend
