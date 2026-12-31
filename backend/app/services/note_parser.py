@@ -31,6 +31,13 @@ def extract_tasks_from_notes(notes: str, timezone_str: str) -> ExtractionResult:
     raw_json = generate_json(notes, system_instruction, ExtractionResult)
     return ExtractionResult.model_validate_json(raw_json)
 
+def generate_input_key(notes: str, timezone_str: str) -> str:
+    # Same notes on the same day give the same key. The date matters because "tomorrow" moves.
+    today = datetime.now(zoneinfo.ZoneInfo(timezone_str)).date().isoformat()
+    normalized = " ".join(notes.split()).lower()
+    raw = f"{today}:{timezone_str}:{normalized}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
 def generate_idempotency_key(title: str, due_date: str | None, source_text: str) -> str:
     raw = f"{title.strip().lower()}:{due_date or 'none'}:{source_text.strip()}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()

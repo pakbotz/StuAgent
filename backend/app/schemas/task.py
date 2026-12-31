@@ -6,7 +6,7 @@
 from datetime import date
 from enum import Enum
 from typing import List, Optional
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # ============================================================
 # Gemini output
@@ -54,6 +54,7 @@ class ParseNotesRequest(BaseModel):
 class TaskProposalResponse(BaseModel):
     proposal_id: str
     title: str
+    description: Optional[str] = None
     due_date: Optional[date] = None
     due_date_source: str
     priority: str
@@ -64,3 +65,21 @@ class TaskProposalResponse(BaseModel):
 class ParseNotesResponse(BaseModel):
     workflow_run_id: str
     tasks: List[TaskProposalResponse]
+
+class UpdateProposalRequest(BaseModel):
+    # Reject unknown fields so a client cannot set status or IDs
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    title: Optional[str] = Field(default=None, min_length=1)
+    description: Optional[str] = None
+    due_date: Optional[date] = None
+    priority: Optional[PriorityEnum] = None
+
+    @model_validator(mode="after")
+    def check_fields(self):
+        if not self.model_fields_set:
+            raise ValueError("Provide at least one field to update")
+        for name in ("title", "priority"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null")
+        return self

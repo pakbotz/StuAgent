@@ -5,17 +5,64 @@
 
 from app.core.config import GEMINI_MODEL
 from app.repositories import task_repository, workflow_repository
-from app.schemas.task import ParseNotesRequest, ParseNotesResponse, TaskProposalResponse
-from app.services.note_parser import extract_tasks_from_notes, generate_idempotency_key
+from app.schemas.task import (ParseNotesRequest, ParseNotesResponse, TaskProposalResponse,
+                              UpdateProposalRequest)
+from app.services.note_parser import extract_tasks_from_notes, generate_idempotency_key, generate_input_key
+
+def to_response(row: dict) -> TaskProposalResponse:
+    return TaskProposalResponse(proposal_id=row["id"], **{
+        key: row[key]
+        for key in ("title", "description", "due_date", "due_date_source", "priority",
+                    "needs_clarification", "clarification_question", "status")
+    })
+
+EDITABLE_STATUSES = ["pending_review", "needs_clarification"]
+
+class ProposalNotFound(Exception):
+    pass
+
+class ProposalNotEditable(Exception):
+    pass
+
+def list_proposals(status: str | None) -> list[TaskProposalResponse]:
+    return [to_response(row) for row in task_repository.list_proposals(status)]
+
+def get_proposal(proposal_id: str) -> TaskProposalResponse:
+    row = task_repository.get_proposal(proposal_id)
+    if not row:
+        raise ProposalNotFound("Proposal not found")
+    return to_response(row)
+
+def update_proposal(proposal_id: str, request: UpdateProposalRequest) -> TaskProposalResponse:
+    current = get_proposal(proposal_id)
+    if current.status not in EDITABLE_STATUSES:
+        raise ProposalNotEditable(f"A proposal with status '{current.status}' cannot be edited")
+
+    # Only the fields the user actually sent
+    changes = request.model_dump(mode="json", exclude_unset=True)
+    if "due_date" in changes:
+        changes["due_date_source"] = "explicit" if changes["due_date"] else "unspecified"
+
+    row = task_repository.update_proposal(proposal_id, changes, EDITABLE_STATUSES)
+    if not row:
+        raise ProposalNotEditable("The proposal changed while you were editing it")
+    return to_response(row)
 
 def create_proposals_from_notes(request: ParseNotesRequest) -> ParseNotesResponse:
+    # If these notes were already processed today, return the saved proposals without calling Gemini
+    input_key = generate_input_key(request.notes, request.timezone)
+    previous_run_id = workflow_repository.find_completed_run(input_key)
+    if previous_run_id:
+        rows = task_repository.list_by_run(previous_run_id)
+        return ParseNotesResponse(workflow_run_id=previous_run_id, tasks=[to_response(r) for r in rows])
+
     # 1. Log the start of the run
     run_id = workflow_repository.create_run({
         "workflow_type": "notes_to_tasks",
         "status": "running",
         "model_provider": "google",
         "model_name": GEMINI_MODEL,
-        "input_reference": request.notes[:100]
+        "input_reference": input_key
     })
     if not run_id:
         raise RuntimeError("Failed to initialize workflow run in database")
@@ -41,13 +88,9 @@ def create_proposals_from_notes(request: ParseNotesRequest) -> ParseNotesRespons
                 "clarification_question": task.clarification_question,
                 "status": "needs_clarification" if task.needs_clarification else "pending_review",
                 "destination": "google_tasks",
-                "idempotency_key": generate_idempotency_key(task.title, due_date_str, request.notes)
+                "idempotency_key": generate_idempotency_key(task.title, due_date_str, input_key)
             })
-            response_tasks.append(TaskProposalResponse(proposal_id=saved_row["id"], **{
-                key: saved_row[key]
-                for key in ("title", "due_date", "due_date_source", "priority",
-                            "needs_clarification", "clarification_question", "status")
-            }))
+            response_tasks.append(to_response(saved_row))
 
         # 4. Mark the run as succeeded
         workflow_repository.finish_run(run_id, "completed")

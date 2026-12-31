@@ -11,6 +11,12 @@ def create_run(record: dict) -> str | None:
     result = supabase.table("workflow_runs").insert(record).execute()
     return result.data[0]["id"] if result.data else None
 
+def find_completed_run(input_reference: str) -> str | None:
+    result = supabase.table("workflow_runs").select("id").eq(
+        "input_reference", input_reference
+    ).eq("status", "completed").limit(1).execute()
+    return result.data[0]["id"] if result.data else None
+
 def finish_run(run_id: str, status: str, extra: dict | None = None) -> None:
     update = {
         "status": status,
