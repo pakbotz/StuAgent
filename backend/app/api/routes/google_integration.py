@@ -1,6 +1,5 @@
 # File: google_integration.py
 # Author: Jaycob Pakingan
-# Student ID: <your ID>
 # Description: HTTP endpoints for the Google connection
 
 from typing import Optional

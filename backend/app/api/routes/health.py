@@ -1,7 +1,6 @@
 # File: health.py
 # Author: Jaycob Pakingan
-# Student ID: <your ID>
-# Description: Liveness check endpoint
+# Description: Liveness check endpoint!!
 
 import zoneinfo
 from datetime import datetime

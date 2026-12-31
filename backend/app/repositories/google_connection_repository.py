@@ -1,6 +1,5 @@
 # File: google_connection_repository.py
 # Author: Jaycob Pakingan
-# Student ID: <your ID>
 # Description: Database access for the stored Google connection
 
 from app.core.database import supabase

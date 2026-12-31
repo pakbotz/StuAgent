@@ -1,7 +1,6 @@
 # File: task_proposal_service.py
 # Author: Jaycob Pakingan
-# Student ID: <your ID>
-# Description: The notes-to-proposals workflow
+# Description: The notes-to-proposals workflow functions
 
 from app.core.config import GEMINI_MODEL
 from app.repositories import task_repository, workflow_repository

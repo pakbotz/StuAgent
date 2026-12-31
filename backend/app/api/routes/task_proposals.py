@@ -1,7 +1,6 @@
 # File: task_proposals.py
 # Author: Jaycob Pakingan
-# Student ID: <your ID>
-# Description: HTTP endpoints for task proposals
+# Description: HTTP ENDPOINTS for task proposals
 
 from enum import Enum
 from typing import List, Optional

@@ -1,6 +1,5 @@
 # File: google_oauth.py
 # Author: Jaycob Pakingan
-# Student ID: <your ID>
 # Description: The HTTP calls to Google's OAuth servers
 
 from urllib.parse import urlencode

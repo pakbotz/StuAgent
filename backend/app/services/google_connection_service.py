@@ -1,6 +1,5 @@
 # File: google_connection_service.py
 # Author: Jaycob Pakingan
-# Student ID: <your ID>
 # Description: Rules for connecting and disconnecting Google
 
 import secrets

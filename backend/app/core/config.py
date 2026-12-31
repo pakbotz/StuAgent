@@ -1,6 +1,5 @@
 # File: config.py
 # Author: Jaycob Pakingan
-# Student ID: <your ID>
 # Description: Loads settings from .env in one place
 
 import os

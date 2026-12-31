@@ -1,6 +1,5 @@
 # File: token_crypto.py
 # Author: Jaycob Pakingan
-# Student ID: <your ID>
 # Description: Encrypts and decrypts stored tokens
 
 from cryptography.fernet import Fernet

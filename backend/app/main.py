@@ -1,6 +1,5 @@
 # File: main.py
 # Author: Jaycob Pakingan
-# Student ID: <your ID>
 # Description: Creates the FastAPI app and registers routes
 
 from fastapi import FastAPI

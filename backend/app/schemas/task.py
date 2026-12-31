@@ -1,6 +1,5 @@
 # File: task.py
 # Author: Jaycob Pakingan
-# Student ID: <your ID>
 # Description: Data shapes for Gemini output and the API
 
 from datetime import date

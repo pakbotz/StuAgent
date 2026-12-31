@@ -1,7 +1,6 @@
 # File: note_parser.py
 # Author: Jaycob Pakingan
-# Student ID: <your ID>
-# Description: Builds the extraction prompt and validates the result
+# Description: Builds the Gemini prompt for extracting TASKS and validates the result
 
 import hashlib
 import json

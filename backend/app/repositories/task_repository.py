@@ -1,6 +1,5 @@
 # File: task_repository.py
 # Author: Jaycob Pakingan
-# Student ID: <your ID>
 # Description: Database operations for task_proposals
 
 from app.core.database import supabase
